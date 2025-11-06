@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sr. Bomfim Barbearia - Sistema</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: #f2f2f2;
+  color: #333;
+}
+h1, h2 { text-align: center; color: #222; }
+#loginDiv, #conteudo {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 20px;
+  background: #fff;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+input, select, button, textarea {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0 15px 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 16px;
+}
+button { background: #ff6f00; color: #fff; border: none; cursor: pointer; font-weight: bold; transition: 0.3s; }
+button:hover { background: #ff8f33; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+th, td { padding: 12px; border: 1px solid #ddd; text-align: center; }
+th { background: #ff6f00; color: #fff; }
+tr:nth-child(even) { background: #f9f9f9; }
+.nao-pago { background: #ffd2d2 !important; }
+.entrada { color: green; font-weight: bold; }
+.saida { color: red; font-weight: bold; }
+.erro { color: red; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginDiv">
+  <h1>Login - Sr. Bomfim Barbearia</h1>
+  <input type="text" id="usuario" placeholder="Usuário">
+  <input type="password" id="senha" placeholder="Senha">
+  <button onclick="login()">Entrar</button>
+  <p id="msgErro" class="erro"></p>
+</div>
+
+<!-- CONTEÚDO (inicialmente escondido) -->
+<div id="conteudo" style="display:none;">
+<h1>Bem-vindo à Sr. Bomfim Barbearia!</h1>
+
+<h2>Agenda de Clientes</h2>
+<input type="text" id="nome" placeholder="Nome do Cliente">
+<input type="text" id="telefone" placeholder="Telefone">
+<input type="date" id="data">
+<input type="time" id="hora">
+<select id="servico">
+  <option value="Corte">Corte</option>
+  <option value="Barba">Barba</option>
+  <option value="Sobrancelha">Sobrancelha</option>
+  <option value="Pacote">Pacote</option>
+</select>
+<input type="number" id="valor" step="0.01" placeholder="Valor (R$)">
+<select id="pagou">
+  <option value="Sim">Pagou</option>
+  <option value="Não">Não Pagou</option>
+</select>
+<textarea id="observacao" rows="2" placeholder="Observação"></textarea>
+<button onclick="adicionarCliente()">Adicionar Cliente</button>
+
+<table id="tabela">
+  <thead>
+    <tr>
+      <th>Nome</th>
+      <th>Telefone</th>
+      <th>Data</th>
+      <th>Hora</th>
+      <th>Serviço</th>
+      <th>Valor (R$)</th>
+      <th>Pagou</th>
+      <th>Observação</th>
+      <th>Ação</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<p>Total Geral: R$ <span id="totalGeral">0.00</span></p>
+<p>Total Pago: <span class="entrada">R$ <span id="totalPago">0.00</span></span></p>
+<p>Total Não Pago: <span class="saida">R$ <span id="totalNaoPago">0.00</span></span></p>
+
+<h2>Pesquisar Agenda por Data</h2>
+<input type="date" id="filtroData">
+<button onclick="filtrarPorData()">?? Ver</button>
+<button onclick="mostrarTodos()">Mostrar Todos</button>
+
+<table id="tabelaFiltrada">
+  <thead>
+    <tr>
+      <th>Nome</th>
+      <th>Telefone</th>
+      <th>Data</th>
+      <th>Hora</th>
+      <th>Serviço</th>
+      <th>Valor (R$)</th>
+      <th>Pagou</th>
+      <th>Observação</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<h2>Controle de Despesas e Receitas</h2>
+<input type="text" id="descDespesa" placeholder="Descrição da Despesa/Entrada">
+<input type="date" id="dataDespesa">
+<select id="tipoDespesa">
+  <option value="Entrada">Entrada</option>
+  <option value="Saida">Saída</option>
+</select>
+<input type="number" id="valorDespesa" step="0.01" placeholder="Valor (R$)">
+<button onclick="adicionarDespesa()">Adicionar</button>
+
+<table id="tabelaDespesa">
+  <thead>
+    <tr>
+      <th>Descrição</th>
+      <th>Data</th>
+      <th>Tipo</th>
+      <th>Valor (R$)</th>
+      <th>Ação</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<p>Total Entradas: <span class="entrada">R$ <span id="totalEntrada">0.00</span></span></p>
+<p>Total Saídas: <span class="saida">R$ <span id="totalSaida">0.00</span></span></p>
+<p>Saldo Final: R$ <span id="saldoFinal">0.00</span></p>
+</div>
+
+<script>
+let agenda = [];
+let despesas = [];
+
+// LOGIN FUNCIONAL
+function login() {
+  const usuario = document.getElementById('usuario').value.trim();
+  const senha = document.getElementById('senha').value.trim();
+  const msgErro = document.getElementById('msgErro');
+
+  if(usuario === "Vitor" && senha === "10203040"){ // ? senha atualizada
+    document.getElementById('loginDiv').style.display = 'none';
+    document.getElementById('conteudo').style.display = 'block';
+    iniciarAgenda();
+  } else {
+    msgErro.textContent = "Usuário ou senha incorretos!";
+  }
+}
+
+// AGENDA
+function iniciarAgenda() {
+  if(localStorage.getItem('agenda')) agenda = JSON.parse(localStorage.getItem('agenda'));
+  if(localStorage.getItem('despesas')) despesas = JSON.parse(localStorage.getItem('despesas'));
+  atualizarTabela();
+  atualizarTabelaDespesa();
+  mostrarTodos();
+}
+
+function adicionarCliente() {
+  const nome = document.getElementById('nome').value;
+  const telefone = document.getElementById('telefone').value;
+  const data = document.getElementById('data').value;
+  const hora = document.getElementById('hora').value;
+  const servico = document.getElementById('servico').value;
+  const valor = parseFloat(document.getElementById('valor').value);
+  const pagou = document.getElementById('pagou').value;
+  const observacao = document.getElementById('observacao').value;
+  if(!nome || !telefone || !data || !hora || !valor) { alert('Preencha todos os campos!'); return; }
+  agenda.push({ nome, telefone, data, hora, servico, valor, pagou, observacao });
+  salvarAgenda();
+  atualizarTabela();
+  mostrarTodos();
+  document.getElementById('nome').value='';
+  document.getElementById('telefone').value='';
+  document.getElementById('data').value='';
+  document.getElementById('hora').value='';
+  document.getElementById('valor').value='';
+  document.getElementById('observacao').value='';
+}
+
+function atualizarTabela() {
+  const tbody = document.querySelector('#tabela tbody');
+  tbody.innerHTML='';
+  let totalGeral=0, totalPago=0, totalNaoPago=0;
+  agenda.forEach((c,i)=>{
+    const tr=document.createElement('tr');
+    if(c.pagou==='Não') tr.classList.add('nao-pago');
+    tr.innerHTML=`<td>${c.nome}</td><td>${c.telefone}</td><td>${c.data}</td><td>${c.hora}</td><td>${c.servico}</td><td>${c.valor.toFixed(2)}</td><td>${c.pagou}</td><td>${c.observacao}</td><td><button onclick="removerCliente(${i})">Remover</button></td>`;
+    tbody.appendChild(tr);
+    totalGeral+=c.valor;
+    if(c.pagou==='Sim') totalPago+=c.valor; else totalNaoPago+=c.valor;
+  });
+  document.getElementById('totalGeral').textContent=totalGeral.toFixed(2);
+  document.getElementById('totalPago').textContent=totalPago.toFixed(2);
+  document.getElementById('totalNaoPago').textContent=totalNaoPago.toFixed(2);
+}
+
+function removerCliente(index){
+  if(confirm('Deseja remover este cliente?')){
+    agenda.splice(index,1);
+    salvarAgenda();
+    atualizarTabela();
+    mostrarTodos();
+  }
+}
+
+function salvarAgenda(){ localStorage.setItem('agenda',JSON.stringify(agenda)); }
+
+function filtrarPorData(){
+  const dataFiltro=document.getElementById('filtroData').value;
+  if(!dataFiltro){ alert("Escolha uma data!"); return; }
+  const tbody=document.querySelector('#tabelaFiltrada tbody');
+  tbody.innerHTML='';
+  agenda.forEach(c=>{
+    if(c.data===dataFiltro){
+      const tr=document.createElement('tr');
+      if(c.pagou==='Não') tr.classList.add('nao-pago');
+      tr.innerHTML=`<td>${c.nome}</td><td>${c.telefone}</td><td>${c.data}</td><td>${c.hora}</td><td>${c.servico}</td><td>${c.valor.toFixed(2)}</td><td>${c.pagou}</td><td>${c.observacao}</td>`;
+      tbody.appendChild(tr);
+    }
+  });
+}
+
+function mostrarTodos(){
+  document.getElementById('filtroData').value='';
+  const tbody=document.querySelector('#tabelaFiltrada tbody');
+  tbody.innerHTML='';
+  agenda.forEach(c=>{
+    const tr=document.createElement('tr');
+    if(c.pagou==='Não') tr.classList.add('nao-pago');
+    tr.innerHTML=`<td>${c.nome}</td><td>${c.telefone}</td><td>${c.data}</td><td>${c.hora}</td><td>${c.servico}</td><td>${c.valor.toFixed(2)}</td><td>${c.pagou}</td><td>${c.observacao}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// DESPESAS
+function adicionarDespesa(){
+  const desc=document.getElementById('descDespesa').value;
+  const data=document.getElementById('dataDespesa').value;
+  const tipo=document.getElementById('tipoDespesa').value;
+  const valor=parseFloat(document.getElementById('valorDespesa').value);
+  if(!desc||!data||!valor){ alert('Preencha todos os campos!'); return; }
+  despesas.push({desc,data,tipo,valor});
+  salvarDespesa();
+  atualizarTabelaDespesa();
+  document.getElementById('descDespesa').value='';
+  document.getElementById('dataDespesa').value='';
+  document.getElementById('valorDespesa').value='';
+}
+function atualizarTabelaDespesa(){
+  const tbody=document.querySelector('#tabelaDespesa tbody');
+  tbody.innerHTML='';
+  let totalEntrada=0,totalSaida=0;
+  despesas.forEach((d,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${d.desc}</td><td>${d.data}</td><td>${d.tipo}</td><td>${d.valor.toFixed(2)}</td><td><button onclick="removerDespesa(${i})">Remover</button></td>`;
+    tbody.appendChild(tr);
+    if(d.tipo==='Entrada') totalEntrada+=d.valor; else totalSaida+=d.valor;
+  });
+  document.getElementById('totalEntrada').textContent=totalEntrada.toFixed(2);
+  document.getElementById('totalSaida').textContent=totalSaida.toFixed(2);
+  document.getElementById('saldoFinal').textContent=(totalEntrada-totalSaida).toFixed(2);
+}
+function removerDespesa(i){ if(confirm('Deseja remover esta despesa?')){ despesas.splice(i,1); salvarDespesa(); atualizarTabelaDespesa(); } }
+function salvarDespesa(){ localStorage.setItem('despesas',JSON.stringify(despesas)); }
+
+</script>
+</body>
+</html>
